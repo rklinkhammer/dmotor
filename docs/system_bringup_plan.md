@@ -1,10 +1,11 @@
 # Integrated Zynq and ESP32 development and bring-up plan
 
-Updated **2026-11-12** for **Zybo Z7-20 (default), one assembled monitor and one
+Updated **2026-11-21** for **Zybo Z7-20 (default), one assembled monitor and one
 assembled motor board**. The assembly-wait restriction no longer blocks this
 fixture. Arty remains supported but is not the current acceptance platform.
-Current Zybo detection of ESP32 `hb10` is operator-confirmed; preserve that passed
-subcase. No additional electrical, encoder, timing or powered result is inferred.
+Current Zybo `hb10` detection, nominal waveform/commanded stop and static
+inhibition are operator-confirmed; preserve those passed subcases. Dynamic
+protection, encoder and powered results are not inferred.
 
 [Current status](system_status.md) · [Consolidated issues](open_issues.md) ·
 [Gate evidence](gates/G2.md) · [Previous plan snapshot](archive/workspace-reconciliation-2026-11-12/README.md).
@@ -14,7 +15,13 @@ conditional motor-damage acceptance and unavailable live recovery are unchanged.
 
 ## Current one-board sequence — 2026-11-12
 
-### 1. Record and inspect the available fixture — now
+### 1. Record and inspect the available fixture — operator-verified
+
+**2026-11-21:** The operator confirms Step 1 is verified and the fixture is ready
+for Step 2. Final PCBs are in use, with one motor board to verify. The UART IO
+image is currently installed and `hb10` succeeds. This is an operator report;
+individual image hashes and measurement records were not attached to this update.
+See the [G2 record](gates/G2.md#final-pcb-fixture-ready-for-step-2--2026-11-21).
 
 - Record Zybo, monitor and motor board revisions, actual ESP32 module, populated
   motor index, INA straps/address, ITRIP/DIAG network and installed bulk/TVS parts.
@@ -34,6 +41,54 @@ Exit: dated fixture/image/continuity record, known inhibited electrical setup an
 G1b disposition for those tests. This is not powered-motor approval.
 
 ### 2. Complete Zybo + monitor + motor IO validation — next bench work
+
+**Current step as of 2026-11-21.** Retain the installed UART IO image and the
+successful `hb10` result. Continue with the remaining UART coexistence, electrical
+IO, heartbeat loss/latch/rearm and manual encoder checks below; a rebuild or repeat
+of the passed detection check is not a prerequisite.
+
+**Measured progress:** HB at the Zybo end is 10 ms HIGH / 10 ms LOW (50 Hz),
+reported HIGH 3.3 V, and `stop` works. HALT is asserted at 3.3 V; ENABLE is
+inactive; motor PERMIT is 0 V, R6 pin 1 is 4.97 V, and DRVOFF is 4.83 V.
+These pass nominal waveform/commanded-stop and static inhibition checks only.
+[Measurement record and limitations](gates/G2.md#final-pcb-heartbeat-and-static-inhibition-measurements--2026-11-21).
+
+**UART follow-up:** Idle UART and console-level coexistence passed (100/100
+verified, zero errors). Natural expiry instead reports USB-disconnected. A
+reproduced IDF connection-detector defect now has a tested, separately built
+[bench candidate and retest procedure](../software/esp32/diagnostics/bench/README.md#usb-false-disconnect-backport--2026-11-21).
+Preserve the installed image, deploy the candidate explicitly, and repeat
+coexistence/expiry and stop checks before proceeding with dynamic loss testing.
+The candidate has not been flashed or hardware-qualified.
+
+**Recovery setup update:** The operator confirmed STOP input switching with the
+motor board powered and the Zybo connected. `r` then failed with Disabled cleanup
+timeout despite SW0 being released. The separate Zybo bumper input (package P14,
+JD signal index 2) is reported floating; establish a defined inactive LOW at that
+input before retrying. This is a candidate cause, not a confirmed diagnosis.
+Use the new explicitly started `hb600` bench command for a ten-minute recovery
+window after flashing its candidate; CPU permits remain LOW. Do not remove the
+HALT/STOP logic being tested.
+
+**Next measurements, in order (motor drive disconnected):**
+
+1. Idle UART and console-level coexistence are passed for the installed image.
+   After the USB fix, confirm monitor UART ownership/aliases, then save
+   `sudo dmotor-uart-test /dev/ttyPS1 100` results at idle and during `hb10`.
+   Record sent/verified/error counts; use the actual verified port.
+2. Record natural ten-second HB expiry and final LOW voltage. Identify the
+   existing HALT cause from supported controller status and SW0/STOP state.
+   With HALT already HIGH, a stop cannot demonstrate a new HALT edge.
+3. Arrange the documented inhibited latch/rearm procedure before measuring
+   HB-loss-to-HALT latency (scope HB at J7 pin 2 and HALT at J7 pin 3).
+   Do not bypass STOP or force a permit, and do not clear a latch solely for a
+   scope capture. Record deliberate rearm and no automatic restart separately.
+4. Record physical STOP and SW0 assertion/release, reset and watchdog/rail-loss
+   behavior within the G1b test envelope. Observe ENABLE, PERMIT and DRVOFF;
+   the current image's permanently LOW CPU permits cannot establish active-permit
+   STOP override. That proof needs a separately defined inhibited experiment.
+5. Verify encoder supply/buffer levels and manually measure counts/direction on
+   the actual populated channel using the command below.
 
 - Keep the current **`hb10` detection PASS**. Use the PCB UART/U1 bench image,
   with `CONFIG_DMOTOR_PREPCB_HB_GPIO3` disabled and expected HB GPIO21. Record the

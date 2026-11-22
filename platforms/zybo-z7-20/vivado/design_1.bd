@@ -2685,6 +2685,9 @@
         "parameters": {
           "CONST_WIDTH": {
             "value": "1"
+          },
+          "CONST_VAL": {
+            "value": "0"
           }
         }
       },
@@ -2693,6 +2696,9 @@
         "parameters": {
           "CONST_WIDTH": {
             "value": "1"
+          },
+          "CONST_VAL": {
+            "value": "0"
           }
         }
       },
@@ -2701,6 +2707,9 @@
         "parameters": {
           "CONST_WIDTH": {
             "value": "1"
+          },
+          "CONST_VAL": {
+            "value": "0"
           }
         }
       }

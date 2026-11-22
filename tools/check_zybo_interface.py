@@ -19,6 +19,19 @@ for m in range(4):
     for signal in ('dir', 'pwm', 'qa', 'qb'):
         assert d['ports'][f'mc{m}_{signal}']['direction'] == ('O' if signal in ('dir', 'pwm') else 'I')
 assert d['ports']['maintenance_async']['direction'] == 'I'
+# The single-board fixture uses bumper_fault on channel 0. Unused active-HIGH
+# fault inputs must be explicitly LOW; Vivado's inline constant defaults HIGH.
+def same_net(*ports):
+    return any(set(ports) <= set(net.get('ports', [])) for net in d['nets'].values())
+assert same_net('bumper_fault', 'ilconcat_1/In0')
+assert same_net('ilconcat_1/dout', 'controller_axi_0/physical_faults')
+for channel in range(1, 4):
+    cell = f'ilconstant_{channel - 1}'
+    params = d['components'][cell]['parameters']
+    assert params['CONST_WIDTH']['value'] == '1'
+    assert params.get('CONST_VAL', {}).get('value') == '0', f'{cell}: unused active-HIGH physical fault must be explicitly LOW'
+    assert same_net(f'{cell}/dout', f'ilconcat_1/In{channel}')
+print('PASS single-board physical faults: bumper on channel 0, unused channels explicitly LOW')
 logical_ports = set(d['ports'])
 for name, interface in d.get('interface_ports', {}).items():
     if name not in ('DDR', 'FIXED_IO'):

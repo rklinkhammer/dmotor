@@ -1,5 +1,17 @@
 # U1 — inhibited GPIO and synthetic heartbeat diagnostic
 
+**Extended bench heartbeat (2026-11-21):** `hb600` explicitly starts the same
+synthetic 50 Hz heartbeat for up to **600 seconds**, for inhibited recovery/IO
+measurements. `hb10` retains its ten-second behavior. Both reject active-run
+extensions and stop on `stop`, detected USB loss, reset, terminal UART failure
+or missed edge deadline. Permits remain commanded LOW; neither command is
+sensor-qualified health or ARM. `quiet` suppresses reports without stopping HB.
+The older ten-second descriptions below refer specifically to `hb10`.
+Host parser/heartbeat tests and the ESP32-S3 build pass; the extended command
+still needs its first hardware check. Build/flash using the USB-fix candidate
+paths in the bench README; no device was flashed by the agent.
+
+
 For the narrow-breadboard **UART/U1** heartbeat test, use the separate [GPIO3 pre-PCB profile](board_heartbeat.md#pre-pcb-breadboard-variant-hb-on-gpio3). PCB/operational HB remains GPIO21; the INA acquisition image remains inhibited.
 
 Current board-status addition: [SW0 maintenance inhibit, LD4/LD5 and ESP32 heartbeat LEDs](board_heartbeat.md). Synthetic HB/LED visual checks are operator-confirmed; see [operator-confirmed synthetic heartbeat/LED checks](evidence/board_heartbeat/physical_confirmation_2026_11_08.md). Electrical timing and full interlock qualification remain pending.

@@ -25,6 +25,8 @@ int main() {
     check(line("hb10\001\n") == BenchCommand::invalid);
     check(line("hb100\n") == BenchCommand::invalid);
     check(line("hb10\n") == BenchCommand::hb10);
+    check(line("hb600\n") == BenchCommand::hb600);
+    check(line("hb6000\n") == BenchCommand::invalid);
     BenchHeartbeat hb;
     check(!hb.active() && !hb.high());
     check(!hb.start(0, 0, false));
@@ -64,6 +66,29 @@ int main() {
     }
     check(edges == 1000 && !hb.high() && !hb.active() && hb.reason() == HbEnd::expired);
     check(hb.remaining(10100000) == 0);
+    check(!hb.start(0, 0, true, 0));
+    check(!hb.start(UINT64_MAX - 1, UINT64_MAX - 1, true));
+    check(hb.start(0, 0, true, BenchHeartbeat::extended_duration_us));
+    for (uint64_t now = 0; now < BenchHeartbeat::extended_duration_us; now += 1000) {
+        hb.step(now, true);
+        check(hb.active());
+        if (now == 10000000) {
+            check(!hb.start(now, now, true, BenchHeartbeat::extended_duration_us));
+            check(hb.remaining(now) == 590000000);
+        }
+    }
+    hb.step(BenchHeartbeat::extended_duration_us, true);
+    check(!hb.active() && !hb.high() && hb.reason() == HbEnd::expired);
+    check(hb.start(0, 0, true, BenchHeartbeat::extended_duration_us));
+    hb.step(10000, true);
+    hb.step(11000, false);
+    check(!hb.active() && !hb.high() && hb.reason() == HbEnd::disconnected);
+    check(hb.start(20000, 20000, true, BenchHeartbeat::extended_duration_us));
+    hb.stop();
+    check(!hb.active() && !hb.high() && hb.reason() == HbEnd::stopped);
+    check(hb.start(30000, 30000, true, BenchHeartbeat::extended_duration_us));
+    hb.step(50000, true);
+    check(!hb.active() && !hb.high() && hb.reason() == HbEnd::late);
     std::cout
         << "U1 parser, default off, repeated/stale start, stop, expiry, disconnect and missed-edge tests PASS\n";
 }

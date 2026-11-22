@@ -2,6 +2,7 @@
 #include "dmotor/controller_registers.hpp"
 #include "dmotor/timing.hpp"
 #include <limits>
+#include <cstdio>
 namespace dmotor_sw {
 namespace reg = dmotor::controller_reg;
 namespace batch = dmotor::batch_reg;
@@ -242,8 +243,22 @@ void Runtime::prepare(const std::array<MotorConfiguration, 4>& configs, uint32_t
                 require(!(status & ~3U), "Disabled cleanup failed or unsupported");
                 if (status == 2U)
                     break;
-                require(io_.now_us() - cleanup_start < policy_.transition_us,
-                        "Disabled cleanup timeout");
+                if (io_.now_us() - cleanup_start >= policy_.transition_us) {
+                    // Capture before the outer catch reasserts HALT. These are
+                    // sequential diagnostic reads, not an atomic hardware snapshot.
+                    const auto controller = io_.read32(reg::STATUS);
+                    const auto monitor = io_.read32(reg::MONITOR_STATUS);
+                    // CORE_RESET is write-only through the production driver.
+                    const auto reset = (monitor >> 3) & 1U;
+                    const auto request = io_.read32(reg::CLEANUP_REQUEST);
+                    const auto session = io_.read32(reg::SESSION);
+                    char detail[128]; // Fits the existing service response message.
+                    std::snprintf(detail, sizeof(detail),
+                                  "Disabled cleanup timeout: cl=%x st=%x hb=%x rst=%x req=%x ses=%x",
+                                  unsigned(status), unsigned(controller), unsigned(monitor),
+                                  unsigned(reset), unsigned(request), unsigned(session));
+                    throw IoError(detail);
+                }
                 io_.sleep_us(poll_us);
             }
             require(io_.read32(reg::CLEANUP_REQUEST) == cleanup_request + 1 &&

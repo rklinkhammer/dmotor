@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <cstring>
 namespace dmotor_diag {
-enum class BenchCommand { none, gpio, quiet, hb10, stop, help, invalid };
+enum class BenchCommand { none, gpio, quiet, hb10, hb600, stop, help, invalid };
 // Bounded line parser: malformed/overlong input is discarded through the delimiter.
 class BenchConsole {
   public:
@@ -17,6 +17,7 @@ class BenchConsole {
                 command = std::strcmp(text_, "gpio") == 0    ? BenchCommand::gpio
                           : std::strcmp(text_, "quiet") == 0 ? BenchCommand::quiet
                           : std::strcmp(text_, "hb10") == 0  ? BenchCommand::hb10
+                          : std::strcmp(text_, "hb600") == 0 ? BenchCommand::hb600
                           : std::strcmp(text_, "stop") == 0  ? BenchCommand::stop
                           : std::strcmp(text_, "help") == 0  ? BenchCommand::help
                                                              : BenchCommand::invalid;
@@ -43,15 +44,17 @@ enum class HbEnd : uint32_t { idle, running, stopped, expired, disconnected, lat
 class BenchHeartbeat {
   public:
     static constexpr uint64_t duration_us = 10000000;
+    static constexpr uint64_t extended_duration_us = 600000000;
     static constexpr uint64_t half_period_us = 10000;
-    bool start(uint64_t requested, uint64_t now, bool connected) {
+    bool start(uint64_t requested, uint64_t now, bool connected, uint64_t duration = duration_us) {
         // Reject delayed/replayed commands; repeated starts never extend an active run.
-        if (active_ || !connected || now < requested || now - requested >= half_period_us) {
+        if ((duration != duration_us && duration != extended_duration_us) ||
+            requested > UINT64_MAX - duration || active_ || !connected || now < requested || now - requested >= half_period_us) {
             return false;
         }
         active_ = true;
         high_ = false;
-        end_ = requested + duration_us;
+        end_ = requested + duration;
         next_ = now + half_period_us;
         reason_ = HbEnd::running;
         return true;

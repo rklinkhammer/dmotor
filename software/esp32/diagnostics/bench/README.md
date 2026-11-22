@@ -1,5 +1,17 @@
 # ESP32-S3 UART / GPIO / HB bench diagnostic
 
+**Extended bench heartbeat (2026-11-21):** `hb600` explicitly starts the same
+synthetic 50 Hz heartbeat for up to **600 seconds**, for inhibited recovery/IO
+measurements. `hb10` retains its ten-second behavior. Both reject active-run
+extensions and stop on `stop`, detected USB loss, reset, terminal UART failure
+or missed edge deadline. Permits remain commanded LOW; neither command is
+sensor-qualified health or ARM. `quiet` suppresses reports without stopping HB.
+The older ten-second descriptions below refer specifically to `hb10`.
+Host parser/heartbeat tests and the ESP32-S3 build pass; the extended command
+still needs its first hardware check. Build/flash using the USB-fix candidate
+paths in the bench README; no device was flashed by the agent.
+
+
 **Current PCB setup:** HB is GPIO21. Use `build/board_heartbeat/bench` with
 `CONFIG_DMOTOR_PREPCB_HB_GPIO3` disabled; the earlier `build/prepcb_hb3` image
 is for the breadboard only. The RGB indicator stays on GPIO48.
@@ -85,3 +97,44 @@ reports and the distinction between bare-node tests and assembled-board tests.
 Physical U1 testing is paused pending assembled monitor/motor boards at Robert's
 request (2026-11-06). Build evidence is recorded; no U1 flash/measurement result
 is recorded. Retain these commands for resumption; U0 results remain valid.
+
+## USB false-disconnect backport — 2026-11-21
+
+The pinned IDF v6.1 connection detector spends its missing-SOF tolerance across
+isolated misses without replenishing it on received frames. Its SOF read/clear
+sequence can also miss a frame. At the 1 kHz tick rate these can falsely stop
+`hb10` as `USB-disconnected` with cables still connected. The stop reason is
+latched; later USB reports do not mean the run restarted.
+
+`cmake/usb_connection_fix.cmake` backports tolerance replenishment and frame-counter
+progress detection from [Espressif's corrected connection monitor](https://github.com/espressif/esp-idf/blob/master/components/esp_driver_usb_serial_jtag/src/usb_serial_jtag_connection_monitor.c).
+The S3 frame register supplies the equivalent of the newer HAL frame-number getter.
+It generates a replacement SDK source in the build directory and replaces only
+that component source for this bench application. The installed SDK is unchanged.
+The original source SHA256 and ESP32-S3 target are checked at configure time;
+SDK changes require reviewing/removing the backport. The consecutive missing-frame
+threshold, heartbeat deadline, disconnect stop and permanently LOW permits are
+unchanged. No application-level disconnect debounce is added.
+
+Validation: the host regression compiles the actual generated detector with
+hardware/RTOS stubs. Isolated gaps, read/clear race, frame rollover, sustained loss
+and reconnect pass; the original pinned source fails the isolated-gap case.
+Existing GPIO/heartbeat tests and the pinned ESP32-S3 build pass. Hardware retest
+is pending; this does not prove every reported USB event had this cause.
+
+Fresh candidate (PCB HB GPIO21, LED GPIO48), preserving the installed build:
+
+```sh
+../esp32-dev/esp32 --project software/esp32/diagnostics/bench --target esp32s3 idf \
+  -B "$PWD/build/usb_connection_fix/bench/build" \
+  -D SDKCONFIG="$PWD/build/usb_connection_fix/bench/sdkconfig" \
+  -D SDKCONFIG_DEFAULTS=sdkconfig.defaults --no-ccache build
+python3 software/tests/usb_connection_monitor_test.py \
+  build/usb_connection_fix/bench/build/usb_connection_fix/usb_serial_jtag_connection_monitor.c
+```
+
+For explicit deployment, add `--port /dev/ttyACM0` before `idf` and replace `build`
+with `flash monitor`. Keep drive disconnected. Repeat `hb10` with UART traffic and
+capture the full transition to `HB=expired`. Repeat commanded stop and, only with
+an already verified independent supply arrangement, actual USB removal; verify HB
+LOW on the scope and no restart after reconnection. No device was flashed here.

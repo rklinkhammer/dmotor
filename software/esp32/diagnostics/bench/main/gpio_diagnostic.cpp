@@ -22,6 +22,7 @@ const gpio_num_t inputs[] = {GPIO_NUM_41, GPIO_NUM_40, GPIO_NUM_39, GPIO_NUM_12,
 struct Request {
     bool start;
     uint64_t requested;
+    uint64_t duration;
 };
 struct Sample {
     uint32_t levels;
@@ -61,7 +62,7 @@ void control(void*) {
         if (xQueueReceive(commands, &request, 0) == pdTRUE) {
             if (!request.start) {
                 heartbeat.stop();
-            } else if (!heartbeat.start(request.requested, now, connected)) {
+            } else if (!heartbeat.start(request.requested, now, connected, request.duration)) {
                 ++rejected;
             }
         }
@@ -105,9 +106,9 @@ void report(const char* format, ...) {
 }
 void help() {
     report(
-        "DIAGNOSTIC ONLY: permits always LOW; no ARM, no sensor health. USB commands + Enter: gpio, quiet, hb10, stop, help");
+        "DIAGNOSTIC ONLY: permits always LOW; no ARM, no sensor health. USB commands + Enter: gpio, quiet, hb10, hb600, stop, help");
     report(
-        "hb10 = SYNTHETIC 50 Hz GPIO%d for at most 10 s; motor drive power must be disconnected. quiet does NOT stop HB; use stop.", static_cast<int>(bench_heartbeat_pin));
+        "hb10 / hb600 = SYNTHETIC 50 Hz GPIO%d for at most 10 / 600 s; motor drive power must be disconnected. quiet does NOT stop HB; use stop.", static_cast<int>(bench_heartbeat_pin));
 }
 void console(void*) {
     BenchConsole parser;
@@ -129,9 +130,12 @@ void console(void*) {
                 next_report = 0;
             } else if (command == BenchCommand::quiet) {
                 reporting = false;
-            } else if (command == BenchCommand::hb10 || command == BenchCommand::stop) {
-                Request request{command == BenchCommand::hb10,
-                                static_cast<uint64_t>(esp_timer_get_time())};
+            } else if (command == BenchCommand::hb10 || command == BenchCommand::hb600 ||
+                       command == BenchCommand::stop) {
+                Request request{command != BenchCommand::stop,
+                                static_cast<uint64_t>(esp_timer_get_time()),
+                                command == BenchCommand::hb600 ? BenchHeartbeat::extended_duration_us
+                                                              : BenchHeartbeat::duration_us};
                 if (!request.start) {
                     xQueueOverwrite(commands, &request); // Stop replaces any pending start.
                 } else if (xQueueSend(commands, &request, 0) != pdTRUE) {

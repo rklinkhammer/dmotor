@@ -136,6 +136,30 @@ int main(int argc, char** argv) {
         CHECK(injected && r.recovery_held() && io.source);
         CHECK(rejects([&] { r.enable(1); }));
     }
+    {
+        Fake io;
+        RuntimePolicy policy;
+        policy.transition_us = 1000;
+        Runtime runtime(io, policy);
+        io.cleanup_failure = 2; // Cleanup stays pending after reset release.
+        io.after_read = [](uint32_t address) {
+            // Match the production driver's write-only CORE_RESET contract.
+            if (address == reg::CORE_RESET)
+                throw IoError("Invalid argument");
+        };
+        bool diagnosed = false;
+        try {
+            runtime.prepare(config(), 1);
+        } catch (const IoError& error) {
+            const std::string message = error.what();
+            CHECK(message.find("Disabled cleanup timeout: cl=1 st=0 hb=5 rst=0 req=1 ses=1") == 0);
+            CHECK(message.size() < 128);
+            diagnosed = true;
+        }
+        CHECK(diagnosed && io.source); // Failure still reasserts HALT.
+        CHECK(!(io.words[reg::STATUS] & 15));
+        CHECK(rejects([&] { runtime.enable(1); }));
+    }
     for (unsigned failure = 0; failure < 7; ++failure) {
         Fake io;
         RuntimePolicy policy;
