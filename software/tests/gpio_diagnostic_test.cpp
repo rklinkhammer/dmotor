@@ -1,4 +1,5 @@
 #include "dmotor_diag/gpio.hpp"
+#include "dmotor_diag/automatic_bringup.hpp"
 #include <stdexcept>
 #include <iostream>
 using namespace dmotor_diag;
@@ -27,6 +28,8 @@ int main() {
     check(line("hb10\n") == BenchCommand::hb10);
     check(line("hb600\n") == BenchCommand::hb600);
     check(line("hb6000\n") == BenchCommand::invalid);
+    check(line("permit60\n") == BenchCommand::permit60);
+    check(line("permit600\n") == BenchCommand::invalid);
     BenchHeartbeat hb;
     check(!hb.active() && !hb.high());
     check(!hb.start(0, 0, false));
@@ -89,6 +92,63 @@ int main() {
     check(hb.start(30000, 30000, true, BenchHeartbeat::extended_duration_us));
     hb.step(50000, true);
     check(!hb.active() && !hb.high() && hb.reason() == HbEnd::late);
+    check(bench_permit_allowed(true, true, false, false, false, true));
+    for (unsigned fault = 0; fault < 6; ++fault) {
+        check(!bench_permit_allowed(fault != 0, fault != 1, fault == 2,
+                                   fault == 3, fault == 4, fault != 5));
+    }
+    BenchPermit permit;
+    check(!permit.active());
+    check(!permit.start(0, 0, false));
+    check(!permit.start(1, 0, true));
+    check(!permit.start(0, 10000, true));
+    check(!permit.start(UINT64_MAX - 1, UINT64_MAX - 1, true));
+    check(permit.start(0, 0, true));
+    for (uint64_t now = 0; now < BenchPermit::duration_us; now += 1000) {
+        permit.step(now, true);
+        check(permit.active());
+        if (now == 1000000) {
+            check(!permit.start(now, now, true));
+            check(permit.remaining(now) == 59000000);
+        }
+    }
+    permit.step(BenchPermit::duration_us, true);
+    check(!permit.active());
+    permit.step(BenchPermit::duration_us + 1000, true);
+    check(!permit.active()); // Expiry never automatically rearms.
+    check(permit.start(0, 0, true));
+    permit.step(1000, false); // STOP, HALT, nFAULT, disconnect or HB loss.
+    check(!permit.active());
+    permit.step(2000, true);
+    check(!permit.active()); // Input recovery is not rearm.
+    check(permit.start(3000, 3000, true));
+    permit.step(13000, true);
+    check(!permit.active()); // Missed owner deadline.
+    check(permit.start(20000, 20000, true));
+    permit.step(19000, true);
+    check(!permit.active()); // Clock regression.
+    check(permit.start(30000, 30000, true));
+    permit.stop();
+    check(!permit.active());
+    AutomaticBringup automatic;
+    check(!automatic.permit() && !automatic.heartbeat());
+    for (uint64_t now = 0; now <= 700000000; now += 1000) {
+        automatic.step(now, false, false, true);
+        check(automatic.permit()); // Beyond both old windows, no USB or commands.
+        check(automatic.heartbeat() == ((now / 10000) % 2 != 0));
+    }
+    for (unsigned inputs = 0; inputs < 8; ++inputs) {
+        const bool stop = (inputs & 1) != 0;
+        const bool halt = (inputs & 2) != 0;
+        const bool nfault = (inputs & 4) != 0;
+        automatic.step(10000, stop, halt, nfault);
+        check(automatic.heartbeat()); // Fault inputs do not stop HB.
+        check(automatic.permit() == (!stop && !halt && nfault));
+    }
+    automatic.step(20000, false, true, true);
+    check(!automatic.permit());
+    automatic.step(21000, false, false, true);
+    check(automatic.permit()); // Automatic restoration is intentional in this profile.
     std::cout
-        << "U1 parser, default off, repeated/stale start, stop, expiry, disconnect and missed-edge tests PASS\n";
+        << "U1 parser/HB and commissioning permit: interlocks, non-extension, expiry, stop, no auto-rearm and deadline tests PASS\n";
 }

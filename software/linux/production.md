@@ -137,7 +137,7 @@ Follow [drive-disconnected output validation](output-validation.md) for the boun
 nonzero-duty profile, opt-in timeout injection (`x`/`w`) and scope acceptance record.
 The maintenance client remains a manual debug application. Software 0.9.0 adds
 [bounded powered commissioning](powered-commissioning.md), with separate launch
-selection and a one-second pulse limit.
+selection and a 30-second pulse limit.
 
 Direct PWM without encoder feedback is available on the new DMI2 controller; see
 [direct-duty commissioning](direct-duty.md). It requires a matching rebuilt FPGA

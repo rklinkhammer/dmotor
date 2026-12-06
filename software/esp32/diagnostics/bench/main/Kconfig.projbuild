@@ -5,4 +5,18 @@ config DMOTOR_PREPCB_HB_GPIO3
     help
         Breadboard-only UART/U1 diagnostic routing. GPIO21 stays LOW.
         Leave disabled for the PCB heartbeat connection on GPIO21.
+config DMOTOR_AUTOMATIC_BRINGUP
+    bool "Automatic single-motor bring-up heartbeat and permission"
+    default n
+    depends on !DMOTOR_PREPCB_HB_GPIO3
+    help
+        Continuous HB and status; motor 0 permission follows STOP/HALT/nFAULT0.
+        No USB commands, sensor policy, ARM or permit timeout.
+config DMOTOR_BENCH_MOTOR0_PERMIT
+    bool "Restricted single-motor commissioning permit"
+    default n
+    depends on !DMOTOR_PREPCB_HB_GPIO3 && !DMOTOR_AUTOMATIC_BRINGUP
+    help
+        Enables explicit permit60 on GPIO8 only. No sensor policy or ARM authority.
+        First validate with drive disconnected. Other permits remain LOW.
 endmenu

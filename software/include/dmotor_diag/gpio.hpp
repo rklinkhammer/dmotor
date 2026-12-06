@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <cstring>
 namespace dmotor_diag {
-enum class BenchCommand { none, gpio, quiet, hb10, hb600, stop, help, invalid };
+enum class BenchCommand { none, gpio, quiet, hb10, hb600, permit60, stop, help, invalid };
 // Bounded line parser: malformed/overlong input is discarded through the delimiter.
 class BenchConsole {
   public:
@@ -18,6 +18,7 @@ class BenchConsole {
                           : std::strcmp(text_, "quiet") == 0 ? BenchCommand::quiet
                           : std::strcmp(text_, "hb10") == 0  ? BenchCommand::hb10
                           : std::strcmp(text_, "hb600") == 0 ? BenchCommand::hb600
+                          : std::strcmp(text_, "permit60") == 0 ? BenchCommand::permit60
                           : std::strcmp(text_, "stop") == 0  ? BenchCommand::stop
                           : std::strcmp(text_, "help") == 0  ? BenchCommand::help
                                                              : BenchCommand::invalid;
@@ -97,5 +98,38 @@ class BenchHeartbeat {
     bool active_ = false, high_ = false;
     uint64_t end_ = 0, next_ = 0;
     HbEnd reason_ = HbEnd::idle;
+};
+inline bool bench_permit_allowed(bool hb_active, bool connected, bool failed,
+                                 bool stop, bool halt, bool nfault0) {
+    return hb_active && connected && !failed && !stop && !halt && nfault0;
+}
+// Supervised channel-0 commissioning only: permission is not sensor health.
+// The daemon independently bounds each powered pulse to 30 seconds.
+class BenchPermit {
+  public:
+    static constexpr uint64_t duration_us = 60000000;
+    static constexpr uint64_t max_gap_us = 10000;
+    bool start(uint64_t requested, uint64_t now, bool allowed) {
+        if (active_ || !allowed || now < requested || now - requested >= max_gap_us ||
+            requested > UINT64_MAX - duration_us)
+            return false;
+        active_ = true;
+        end_ = requested + duration_us;
+        last_ = now;
+        return true;
+    }
+    void step(uint64_t now, bool allowed) {
+        if (active_ && (!allowed || now < last_ || now - last_ >= max_gap_us || now >= end_))
+            stop();
+        last_ = now;
+    }
+    void stop() { active_ = false; }
+    bool active() const { return active_; }
+    uint64_t remaining(uint64_t now) const {
+        return active_ && now < end_ ? end_ - now : 0;
+    }
+  private:
+    bool active_ = false;
+    uint64_t end_ = 0, last_ = 0;
 };
 } // namespace dmotor_diag

@@ -58,7 +58,7 @@ void menu() {
            "!       immediate HALT ALL, including during partial input\n"
            "q       HALT ALL and quit\n"
            "p PERCENT signed duty, e.g. p 25 or p -12.5 (direct-duty daemon only)\n"
-           "Powered daemon: 1-second pulse; updates do not extend it; zero/expiry require rearm.\n"
+           "Powered daemon: 30-second pulse; updates do not extend it; zero/expiry require rearm.\n"
            "x       inject target timeout (inhibited commissioning only)\n"
            "w       inject watchdog timeout (inhibited commissioning only)\n"
            "Configuration is supplied to dmotord; no live retuning. Position/dwell unavailable.\n> "

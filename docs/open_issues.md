@@ -1,6 +1,6 @@
 # Current system issues and relevant resolved findings
 
-Reconciled **2026-11-12** for the default **Zybo + one monitor + one motor board**
+Updated **2026-11-25** for the default **Zybo + one monitor + one motor board**
 fixture. This is the consolidated current register across dmotor, EDF and the
 hardware repository. Robert Klinkhammer is accountable owner/reviewer for all
 rows. Implemented fixes are distinguished from physical qualification.
@@ -13,6 +13,11 @@ closed; it is outside this fixture and commissioning release.
 
 ## Open work affecting the current fixture
 
+D13 simplifies D12 and prioritizes the [restricted driver experiment](prototype_motor_driver.md).
+Full operational monitor/session/timing and release work below remains open but
+is deferred for that supervised experiment. Existing UART/HB/HALT/encoder passes
+are retained; active-permit shutdown and actual current-limit checks are next.
+
 | ID / origin | Current disposition and action | Closure evidence / gate |
 |---|---|---|
 | U01 / R4 | Independent PL-only clock/reset/config/power failure response remains unresolved; monitor watchdog alone does not cover it | Measured failure experiments or explicit restricted failure model; G1b/G5/G6 |
@@ -24,7 +29,7 @@ closed; it is outside this fixture and commissioning release.
 | U07 / hardware interface; I7 | HB/coast/PL protection implemented; current Zybo `hb10` detection confirmed. Full electrical acceptance is open | UART mapping, actual GPIO21 connection, HB loss/latch/rearm, STOP/HALT/DRVOFF and manual encoder evidence; G2/G5 |
 | U09 / release; EDF console | Latest Zybo hardware/WIC artifacts exist; dirty build fingerprint differs from current HEAD. Clock/console source corrections implemented; exact installed image not recorded | Match target to manifests, readable 115200 console, DDR/Ethernet/controller checks; G2/G7 |
 | U10 / documentation | Current status/register/plan reconciled; original issue logs snapshotted. Historical assertions are not current authority | Requirement/link review and dated gate acceptance; G1d/G7 |
-| U11 / powered entry | Owner/self-review method selected; current one-channel powered procedure and gate disposition not yet accepted | Verified ITRIP, operating limits and G5/G6 entry record; D10 waives motor-survival deadline only |
+| U11 / powered entry | D13 automatic HB/status/permit image built; timed ESP32 command workflow superseded, physical validation pending | Active-permit shutdown and one-second pulse checks; ITRIP resistance confirmed; measure chopping/current with selected 12 V/2.9 A supply, then motor test. Full G3–G5 deferred for this experiment |
 | H01 / I6 ITRIP/DIAG | Verify fitted R13/RV1 and selected ITRIP band; R13 DNP leaves high default. Do not treat the trimmer as continuous current control. Retain R5 9.1k specification | Actual fitted values, driver-specific level data and bounded trip/coast/chop measurement before powered use; G1b/G6 |
 | H02 / I3,I5 | I2C pull-up/module-shunt preparation and absent-board handling need assembled checks; old bench INA was 0x44, design motor0 is 0x40 | Identify actual address/straps; no assumption either address is correct. Missing INA must fault expected channel; ignore floating nFAULT/IPROPI from absent boards; G2/G3 |
 | H03 / I4,I10 | STOP sense pull-up correction and MAX706R/74HC08 HALT gate exist; verify actual partial population and supervisor | STOP closed/open/bounce, permits low at boot/reset, HALT, watchdog timeout and no unintended restart. WDO recovery is not latched; G1b/G2/G5 |

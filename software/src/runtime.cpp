@@ -45,7 +45,7 @@ Runtime::Runtime(Platform& io, RuntimePolicy policy) : io_(io), protocol_(io), p
             "Invalid direct-duty policy");
     require(!policy.direct_pulse_us ||
                 (policy.direct_mask && policy.direct_pulse_us <= powered_pulse_limit_us),
-            "Bounded pulse requires direct duty and at most one second");
+            "Bounded pulse requires direct duty and at most 30 seconds");
     recovery_required_ = policy.recovery_required;
     halt();
 }

@@ -1,1 +1,5 @@
-idf_component_register(SRCS "main.cpp" "gpio_diagnostic.cpp" INCLUDE_DIRS "../../../../include" REQUIRES hb_indicator esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_timer)
+set(gpio_source gpio_diagnostic.cpp)
+if(CONFIG_DMOTOR_AUTOMATIC_BRINGUP)
+    set(gpio_source automatic_bringup.cpp)
+endif()
+idf_component_register(SRCS "main.cpp" "${gpio_source}" INCLUDE_DIRS "../../../../include" REQUIRES hb_indicator esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_timer)

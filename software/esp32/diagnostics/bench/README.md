@@ -1,5 +1,18 @@
 # ESP32-S3 UART / GPIO / HB bench diagnostic
 
+**Current workflow (2026-11-25):** use `sdkconfig.automatic.defaults` /
+`automatic_bringup` in NOTES. Continuous 50 Hz HB, one-second status reports and
+automatic motor-0 permission from STOP/HALT/nFAULT0; no commands or USB dependency.
+Permission restores automatically on input recovery. No sensor protection or
+operational ARM is claimed. See [the current procedure](../../../../docs/prototype_motor_driver.md).
+Descriptions below apply to the older selectable diagnostic profiles.
+
+**Opt-in motor-0 commissioning profile (2026-11-24):**
+`sdkconfig.commissioning.defaults` enables explicit `permit60` on GPIO8 only.
+See the [restricted final-PCB procedure](../../../../docs/prototype_motor_driver.md).
+All all-permits-LOW statements below describe the ordinary default bench profile;
+they do not describe this opt-in image. Both boot with permits LOW.
+
 **Extended bench heartbeat (2026-11-21):** `hb600` explicitly starts the same
 synthetic 50 Hz heartbeat for up to **600 seconds**, for inhibited recovery/IO
 measurements. `hb10` retains its ten-second behavior. Both reject active-run

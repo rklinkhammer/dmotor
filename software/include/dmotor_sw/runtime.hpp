@@ -9,7 +9,7 @@ struct Platform : Device {
     virtual void sleep_us(uint32_t duration) = 0;
 };
 enum class TimeoutInjection { none, target, watchdog };
-constexpr uint32_t powered_pulse_limit_us = 1000000;
+constexpr uint32_t powered_pulse_limit_us = 30000000;
 struct RuntimePolicy {
     bool commissioning = false;
     // Internal coordinator integration; existing commissioning profiles stay PL-only.

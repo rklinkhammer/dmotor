@@ -40,10 +40,10 @@ with tempfile.TemporaryDirectory(prefix='dmotor-service-') as tmp:
         if powered:
             # Keep lease alive and repeatedly update duty: original pulse deadline wins.
             start=time.monotonic()
-            while time.monotonic()-start<.75:
+            while time.monotonic()-start<29.0:
                 assert target(s)[1]==1
                 time.sleep(.04)
-            while time.monotonic()-start<1.1:
+            while time.monotonic()-start<30.2:
                 assert request(s,0)[1]==1
                 time.sleep(.04)
             assert request(s,1)[2]&1==0  # disabled by pulse expiry

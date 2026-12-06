@@ -390,7 +390,8 @@ int main(int argc, char** argv) {
         RuntimePolicy p;
         p.commissioning = true;
         p.direct_mask = 1;
-        p.direct_pulse_us = 100000;
+        p.direct_pulse_us = powered_pulse_limit_us;
+        CHECK(p.direct_pulse_us == 30000000);
         p.duty_limit_q16 = 32768;
         Runtime r(io, p);
         r.prepare(config(), 1);
@@ -398,12 +399,12 @@ int main(int argc, char** argv) {
         r.duty(16384);
         r.tick();
         CHECK(rejects([&] { r.inject_timeout(TimeoutInjection::target); }));
-        io.time += 50000;
+        io.time += powered_pulse_limit_us / 2;
         r.heartbeat();
         r.duty(-16384);
         r.tick();
         CHECK(!io.source && (io.words[reg::STATUS] & 1));
-        io.time += 50000;
+        io.time += powered_pulse_limit_us / 2;
         r.heartbeat();
         r.tick();
         CHECK(!(io.words[reg::STATUS] & 1) && io.words[reg::STOP] == 1);
@@ -422,7 +423,7 @@ int main(int argc, char** argv) {
         r.tick();
         // A command arriving after deadline cannot restart or extend a pulse,
         // even before the next periodic tick.
-        io.time += 100000;
+        io.time += powered_pulse_limit_us;
         CHECK(rejects([&] { r.duty(16384); }));
         CHECK(!(io.words[reg::STATUS] & 1));
         r.prepare(config(), 1);

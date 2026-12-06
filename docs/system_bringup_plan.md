@@ -1,11 +1,11 @@
 # Integrated Zynq and ESP32 development and bring-up plan
 
-Updated **2026-11-21** for **Zybo Z7-20 (default), one assembled monitor and one
+Updated **2026-11-25** for **Zybo Z7-20 (default), one assembled monitor and one
 assembled motor board**. The assembly-wait restriction no longer blocks this
 fixture. Arty remains supported but is not the current acceptance platform.
-Current Zybo `hb10` detection, nominal waveform/commanded stop and static
-inhibition are operator-confirmed; preserve those passed subcases. Dynamic
-protection, encoder and powered results are not inferred.
+Current UART/HB, HALT/loss/recovery, SW0/STOP input, static inhibition and motor-0
+manual encoder results are operator-confirmed. Adopt 249 decoded counts per output
+revolution for this motor. Active-permit STOP and powered operation remain unproven.
 
 [Current status](system_status.md) · [Consolidated issues](open_issues.md) ·
 [Gate evidence](gates/G2.md) · [Previous plan snapshot](archive/workspace-reconciliation-2026-11-12/README.md).
@@ -14,6 +14,20 @@ them to the available one-channel fixture. Commissioning-first scope, D10's
 conditional motor-damage acceptance and unavailable live recovery are unchanged.
 
 ## Current one-board sequence — 2026-11-12
+
+**Priority change — 2026-11-24:** Validate the final motor driver first under the
+restricted, supervised one-motor procedure below. This narrow experiment may
+proceed before full G3–G5 qualification; those gates stay open for the integrated
+system. Preserve already reported tests. Step 3 is deferred for this experiment,
+not deleted from system acceptance. See D12 in [decisions](decisions.md).
+
+Working motor calibration until further notice: **37GB-520-30F, 249 decoded
+counts per gearbox output revolution**, ratio 249/1 in software. Manual forward
+currently decreases counts; powered polarity remains to be measured. Do not
+restore the older 1560 assumption. Three cycles/motor revolution and about 20.75:1
+gearing are inferred, not required to use this output calibration. Advertised
+12 V / 360 RPM and nominal 95.25 mm wheel diameter are not measured current or
+speed limits; current limit, breakaway duty and operating current remain unknown.
 
 ### 1. Record and inspect the available fixture — operator-verified
 
@@ -42,53 +56,29 @@ G1b disposition for those tests. This is not powered-motor approval.
 
 ### 2. Complete Zybo + monitor + motor IO validation — next bench work
 
-**Current step as of 2026-11-21.** Retain the installed UART IO image and the
-successful `hb10` result. Continue with the remaining UART coexistence, electrical
-IO, heartbeat loss/latch/rearm and manual encoder checks below; a rebuild or repeat
-of the passed detection check is not a prerequisite.
+**Current step as of 2026-11-24.** Fixture (procedure item 1), SW0 (item 5),
+and reset/watchdog/supply-interruption procedure (item 7) are operator-confirmed.
+UART/HB coexistence and expiry pass after the USB fix. Corrected FPGA deployment
+resolved recovery: `r` clears HALT, `!` asserts HALT and disables ENABLE. HB loss
+asserts HALT after reported 49 ms; renewed HB alone does not unlatch, explicit `r`
+does. J9 STOP input switching works in the complete fixture. Keep these results.
+[Evidence and scope](gates/G2.md#current-final-pcb-functional-confirmations--2026-11-22).
 
-**Measured progress:** HB at the Zybo end is 10 ms HIGH / 10 ms LOW (50 Hz),
-reported HIGH 3.3 V, and `stop` works. HALT is asserted at 3.3 V; ENABLE is
-inactive; motor PERMIT is 0 V, R6 pin 1 is 4.97 V, and DRVOFF is 4.83 V.
-These pass nominal waveform/commanded-stop and static inhibition checks only.
-[Measurement record and limitations](gates/G2.md#final-pcb-heartbeat-and-static-inhibition-measurements--2026-11-21).
+**Next work (motor drive disconnected):**
 
-**UART follow-up:** Idle UART and console-level coexistence passed (100/100
-verified, zero errors). Natural expiry instead reports USB-disconnected. A
-reproduced IDF connection-detector defect now has a tested, separately built
-[bench candidate and retest procedure](../software/esp32/diagnostics/bench/README.md#usb-false-disconnect-backport--2026-11-21).
-Preserve the installed image, deploy the candidate explicitly, and repeat
-coexistence/expiry and stop checks before proceeding with dynamic loss testing.
-The candidate has not been flashed or hardware-qualified.
+1. Motor 0 manual direction/count/isolation checks support **249 counts per
+   output revolution**; see the [calibration record](gates/G2.md#motor-0-encoder-calibration--2026-11-24).
+   Deploy the updated 249/1 runtime configuration and complete encoder supply/
+   buffer-level evidence. Other motors remain unverified.
+2. Plan a separate controlled active-permit STOP override experiment: the present
+   UART/HB diagnostic holds CPU permits LOW and cannot establish this proof.
+3. Attach current image identities and, for item 7, the individual reset/exit,
+   watchdog and rail-loss cases actually exercised, supply arrangement and
+   observations. The confirmation is retained; unreported timings or an isolated
+   hardware-watchdog response are not inferred from it.
 
-**Recovery setup update:** The operator confirmed STOP input switching with the
-motor board powered and the Zybo connected. `r` then failed with Disabled cleanup
-timeout despite SW0 being released. The separate Zybo bumper input (package P14,
-JD signal index 2) is reported floating; establish a defined inactive LOW at that
-input before retrying. This is a candidate cause, not a confirmed diagnosis.
-Use the new explicitly started `hb600` bench command for a ten-minute recovery
-window after flashing its candidate; CPU permits remain LOW. Do not remove the
-HALT/STOP logic being tested.
-
-**Next measurements, in order (motor drive disconnected):**
-
-1. Idle UART and console-level coexistence are passed for the installed image.
-   After the USB fix, confirm monitor UART ownership/aliases, then save
-   `sudo dmotor-uart-test /dev/ttyPS1 100` results at idle and during `hb10`.
-   Record sent/verified/error counts; use the actual verified port.
-2. Record natural ten-second HB expiry and final LOW voltage. Identify the
-   existing HALT cause from supported controller status and SW0/STOP state.
-   With HALT already HIGH, a stop cannot demonstrate a new HALT edge.
-3. Arrange the documented inhibited latch/rearm procedure before measuring
-   HB-loss-to-HALT latency (scope HB at J7 pin 2 and HALT at J7 pin 3).
-   Do not bypass STOP or force a permit, and do not clear a latch solely for a
-   scope capture. Record deliberate rearm and no automatic restart separately.
-4. Record physical STOP and SW0 assertion/release, reset and watchdog/rail-loss
-   behavior within the G1b test envelope. Observe ENABLE, PERMIT and DRVOFF;
-   the current image's permanently LOW CPU permits cannot establish active-permit
-   STOP override. That proof needs a separately defined inhibited experiment.
-5. Verify encoder supply/buffer levels and manually measure counts/direction on
-   the actual populated channel using the command below.
+The requirements below remain the Step 2 checklist; completed subcases above do
+not need repeating merely to progress to encoder work.
 
 - Keep the current **`hb10` detection PASS**. Use the PCB UART/U1 bench image,
   with `CONFIG_DMOTOR_PREPCB_HB_GPIO3` disabled and expected HB GPIO21. Record the
@@ -102,8 +92,14 @@ HALT/STOP logic being tested.
   reset/startup behavior; LED color alone is not output-inhibition evidence.
 - Exercise supervisor/watchdog and rail-loss cases within G1b's inhibited envelope;
   record partial-population STOP behavior and remaining PL-only failure limitations.
-- With externally disconnected drive, use the installed matching utility:
-  `sudo dmotor-encoder --externally-inhibited 0` for the board wired to channel 0.
+- With externally disconnected drive and the current production `/dev/dmotor0`
+  binding, use the inhibited daemon and `dmotor-maint`: start `hb600`, release
+  SW0/STOP, ensure bumper LOW, enter `r` once, then `s` before and after manual
+  shaft rotation. Leave motors disabled; do not enter `e` or motion commands.
+  Do not repeat `r` between count readings because it resets position epochs.
+  `dmotor-encoder --externally-inhibited 0` is only for the alternate UIO inspection
+  binding; its argument is UIO index 0, not motor channel 0. It is not usable with
+  the current production binding, and stopping the daemon does not create UIO.
   Manually turn the shaft; record both directions, counts/output revolution and
   channel isolation. Verify encoder 5V load and buffered FPGA levels first.
   The [October encoder report](../../edf-dev/docs/encoder-platform-validation.md)
@@ -112,7 +108,7 @@ HALT/STOP logic being tested.
 Exit: current-fixture UART, HB/loss, STOP/permit and encoder records in G2. Missing
 subtests stay open; do not rerun unrelated historical diagnostics as prerequisites.
 
-### 3. Qualify the single-board sensor workload — implementation plus bench
+### 3. Qualify the single-board sensor workload — deferred for driver-only experiment
 
 - Run the inhibited physical-INA health diagnostic on the **actual fitted address**.
   The earlier loose INA was 0x44; design motor0 is 0x40. Confirm rather than assume.
@@ -126,27 +122,56 @@ subtests stay open; do not rerun unrelated historical diagnostics as prerequisit
 - Measure actual 16 ms cycles, <12 ms complete work and >=4 ms reserve, including
   ADC/filter/policy traffic. Test missing/invalid/config-mismatched sensor data,
   late reads and stalled workers. Retain D10 snapshot-at-commit/liveness semantics.
-- Keep physical permits hard-inhibited until operational output and recovery work
-  is implemented and qualified. Synthetic `hb10` must never stand in for monitor
-  health in a powered test.
+- Operational monitor acceptance still requires qualified health and recovery.
+  The separate restricted commissioning profile in Step 4 uses explicitly synthetic
+  HB and does not claim sensor protection; it is the sole scoped exception here.
 
 Exit: one-board timing/calibration/population evidence, and explicit remaining
 G1c/G3 work. Four-device bus loading and simultaneous-motor timing are deferred
 expansion tests; one-device repetition cannot close them.
 
-### 4. Finish joint safety/admission, then bounded powered commissioning
+### 4. Automatic ESP32 bring-up, then motor-driver test — current priority
 
-Complete B3–B5 for the selected one-channel scope: output integration, ISR/WDT
-isolation, persistence, deliberate ARM/recovery, measured PS deadlines, link loss,
-late results and no unintended restart. Do not bypass unavailable live recovery
-with a diagnostic heartbeat. Resolve U01 or record the adopted restricted failure
-model. Verify the assembled ITRIP network/level before any powered motor test.
+**2026-11-25 change (D13):** Remove ESP32 console coordination. Use the
+`automatic_bringup` image: continuous HB, automatic status and motor-0 permission
+when STOP/HALT/fault inputs are clear. No `hb600`, `permit60`, USB connection or
+ESP32 rearm is required. Permission restores automatically when those inputs clear;
+Zynq remains the motion authority. The ordinary bench/timed profiles are historical
+alternatives, not steps in the current procedure.
 
-After explicit G5/G6 entry review, use [powered commissioning](../software/linux/powered-commissioning.md)
-for bounded single-motor direct duty, then velocity. Verify polarity and stop/fault
-response before increasing duty or load. Expand to additional boards only with
-separate population, bus-load, power-transient and multi-channel validation. G7 may
-only describe the explicitly accepted scope; vehicle/autonomy BV/GV remains deferred.
+Follow [the simplified one-terminal procedure](prototype_motor_driver.md).
+
+**Latest evidence (2026-11-27):** Automatic image is reporting and the motor turned
+at `p 100`; supply reading was approximately 300 mA before stopping. PWM frequency
+and commanded duty were reported correct. Stop cause/duration, powered direction,
+encoder delta and repeatability remain unrecorded. The operator defers installing
+VIN/GND bulk capacitance at the carrier holes and retesting the nFAULT glitch.
+
+1. Deploy the matched `motor-test-30s` daemon/client bundle: the operator is still
+   using the original one-second target daemon. The launcher selects ±100% duty
+   and 30-second pulses, with no ESP32 command coordination. Retain the existing
+   FPGA/automatic ESP32 image and completed recovery/UART/HB/manual encoder checks.
+   Use 249/1 calibration.
+2. Establish commanded stop (`p 0`, then a separate `!` test) and explicit restart.
+   Record physical stopping, not just accepted commands.
+3. Verify positive/negative duty produces opposite wheel directions and encoder
+   deltas, with complete stop before reversing.
+4. Characterize duty versus starting behavior, current and approximate speed;
+   record actual elapsed time and the bounded-pulse expiry behavior.
+5. Prepare closed-loop velocity tuning only after sign, feedback, stop and duty
+   behavior are established. The direct-duty daemon does not accept velocity mode.
+
+Use the [functional sequence and results table](prototype_motor_driver.md#next-functionality--single-motor-characterization).
+R13=6.8 kΩ, total ITRIP resistance≈9 kΩ and RV1≈2 kΩ remain confirmed. Missing
+bulk capacitance, transition nFAULT, physical DRVOFF response and probing-related
+reset are open electrical findings, not reasons to repeat unrelated completed work.
+
+Full sensor policy/calibration, operational ARM/session integration, exhaustive
+failure/timing tests, other motors and release qualification remain deferred for
+this supervised prototype experiment. Physical STOP/HALT/fault gating remains;
+software no longer adds manual permit windows. Continuous HB is not proof of sensor
+health. Clearing a physical input can restore ESP32 permission without a console
+command; Zynq fault/recovery behavior remains unchanged. First powered rotation is recorded; full G6/system closure is not inferred.
 
 ## 1. Objective, boundaries and baseline
 
@@ -197,6 +222,9 @@ if a required measurement, threshold, reviewer or artifact identity is missing.
 | G6 | Bounded powered motor commissioning accepted | Hardware + controls/PS + operator |
 | GV | Vehicle planner and loaded vehicle behavior accepted, if full-vehicle scope selected | PS + controls + hardware/operator |
 | G7 | Reproducible matched release, deployment/recovery procedure and evidence | Build/release + all subsystem reviewers |
+
+The Step 4/D12 restricted prototype experiment is an explicit exception to the
+full integrated qualification dependency chain below. It does not close those gates.
 
 Work may start at specific sub-gates rather than waiting for all of G1:
 
@@ -448,7 +476,7 @@ implementation or adopted restriction explicitly available.
   as well as undriven signals under the adopted R4 design/failure model.
 - Exercise unread stdout, slow storage, CPU load and client flood. Measure executor
   gaps, permit-clear/HALT latency, admission hold, lease expiry and maximum output
-  duration. The nominal one-second software pulse is not a measured hard bound.
+  duration. The nominal 30-second software pulse is not a measured hard bound.
 - Record recurring errors and recovery repetitions, not just one successful boot.
 - Review and update the existing [powered-commissioning procedure](../software/linux/powered-commissioning.md)
   for this integrated system. Its location is `software/linux/`, not `docs/`.

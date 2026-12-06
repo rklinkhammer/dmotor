@@ -20,7 +20,7 @@ namespace {
 const gpio_num_t inputs[] = {GPIO_NUM_41, GPIO_NUM_40, GPIO_NUM_39, GPIO_NUM_12,
                              GPIO_NUM_13, GPIO_NUM_14, GPIO_NUM_42, GPIO_NUM_47};
 struct Request {
-    bool start;
+    BenchCommand command;
     uint64_t requested;
     uint64_t duration;
 };
@@ -30,6 +30,8 @@ struct Sample {
     HbEnd reason;
     bool high;
     uint32_t rejected_starts;
+    uint32_t permit_remaining_ms;
+    bool permit;
 };
 QueueHandle_t commands, samples;
 dmotor_monitor::HeartbeatIndicator indicator;
@@ -53,33 +55,48 @@ const char* reason_name(HbEnd value) {
 }
 void control(void*) {
     BenchHeartbeat heartbeat;
+    BenchPermit permit;
     uint32_t rejected = 0;
     auto wake = xTaskGetTickCount();
     for (;;) {
         const auto now = static_cast<uint64_t>(esp_timer_get_time());
         const bool connected = usb_serial_jtag_is_connected();
+        uint32_t levels = 0;
+        for (unsigned i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i)
+            levels |= static_cast<uint32_t>(gpio_get_level(inputs[i])) << i;
+        heartbeat.step(now, connected);
+        if (failed.load()) heartbeat.stop();
+        // STOP/HALT are active HIGH; channel-0 nFAULT is active LOW.
+        // Unpopulated channels and ALERT do not qualify this driver-only experiment.
+        const bool allowed = bench_permit_allowed(heartbeat.active(), connected, failed.load(),
+                                                 (levels & 2U) != 0, (levels & 4U) != 0,
+                                                 (levels & 8U) != 0);
+        permit.step(now, allowed);
         Request request{};
         if (xQueueReceive(commands, &request, 0) == pdTRUE) {
-            if (!request.start) {
+            if (request.command == BenchCommand::stop) {
+                permit.stop();
                 heartbeat.stop();
-            } else if (!heartbeat.start(request.requested, now, connected, request.duration)) {
+            } else if (request.command == BenchCommand::permit60) {
+#if CONFIG_DMOTOR_BENCH_MOTOR0_PERMIT
+                if (!permit.start(request.requested, now, allowed)) ++rejected;
+#else
+                ++rejected;
+#endif
+            } else if (!heartbeat.start(request.requested, now, connected && !failed.load(), request.duration)) {
                 ++rejected;
             }
         }
-        heartbeat.step(now, connected);
-        if (failed.load()) {
-            heartbeat.stop();
-        }
-        // This task never logs, waits for I/O, asserts a permit, or operates UART1.
-        for (auto pin : {GPIO_NUM_8, GPIO_NUM_9, GPIO_NUM_10, GPIO_NUM_11}) {
+        // Single owner, no blocking I/O. Channels 1–3 are always inhibited.
+        ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_8, permit.active() ? 1 : 0));
+        for (auto pin : {GPIO_NUM_9, GPIO_NUM_10, GPIO_NUM_11})
             ESP_ERROR_CHECK(gpio_set_level(pin, 0));
-        }
         ESP_ERROR_CHECK(gpio_set_level(bench_heartbeat_pin, heartbeat.high() ? 1 : 0));
         indicator.observe(heartbeat.high());
         Sample sample{};
-        for (unsigned i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i) {
-            sample.levels |= static_cast<uint32_t>(gpio_get_level(inputs[i])) << i;
-        }
+        sample.levels = levels;
+        sample.permit = permit.active();
+        sample.permit_remaining_ms = static_cast<uint32_t>(permit.remaining(now) / 1000);
         sample.high = heartbeat.high();
         sample.reason = heartbeat.reason();
         sample.remaining_ms = static_cast<uint32_t>(heartbeat.remaining(now) / 1000);
@@ -105,10 +122,15 @@ void report(const char* format, ...) {
     }
 }
 void help() {
+#if CONFIG_DMOTOR_BENCH_MOTOR0_PERMIT
+    report("RESTRICTED MOTOR0 COMMISSIONING: permit60 = GPIO8 permission up to 60s; channels 1-3 LOW; no sensor policy/ARM. Validate unpowered first.");
+    report("Commands: gpio, quiet, hb10, hb600, permit60, stop, help. STOP/HALT/nFAULT0/HB loss cancel permit; fresh command required.");
+#else
     report(
         "DIAGNOSTIC ONLY: permits always LOW; no ARM, no sensor health. USB commands + Enter: gpio, quiet, hb10, hb600, stop, help");
+#endif
     report(
-        "hb10 / hb600 = SYNTHETIC 50 Hz GPIO%d for at most 10 / 600 s; motor drive power must be disconnected. quiet does NOT stop HB; use stop.", static_cast<int>(bench_heartbeat_pin));
+        "hb10 / hb600 = SYNTHETIC 50 Hz GPIO%d for at most 10 / 600 s; synthetic, not sensor health. quiet does NOT stop HB; use stop.", static_cast<int>(bench_heartbeat_pin));
 }
 void console(void*) {
     BenchConsole parser;
@@ -131,15 +153,15 @@ void console(void*) {
             } else if (command == BenchCommand::quiet) {
                 reporting = false;
             } else if (command == BenchCommand::hb10 || command == BenchCommand::hb600 ||
-                       command == BenchCommand::stop) {
-                Request request{command != BenchCommand::stop,
+                       command == BenchCommand::permit60 || command == BenchCommand::stop) {
+                Request request{command,
                                 static_cast<uint64_t>(esp_timer_get_time()),
                                 command == BenchCommand::hb600 ? BenchHeartbeat::extended_duration_us
                                                               : BenchHeartbeat::duration_us};
-                if (!request.start) {
+                if (request.command == BenchCommand::stop) {
                     xQueueOverwrite(commands, &request); // Stop replaces any pending start.
                 } else if (xQueueSend(commands, &request, 0) != pdTRUE) {
-                    report("Command busy; HB start not queued");
+                    report("Command busy; start not queued");
                 }
                 reporting = true;
                 next_report = 0;
@@ -152,11 +174,12 @@ void console(void*) {
             Sample sample{};
             if (xQueuePeek(samples, &sample, 0) == pdTRUE) {
                 report(
-                    "RAW ARM41=%u STOP40=%u HALT39=%u nFAULT12/13/14/42=%u/%u/%u/%u ALERT47=%u; permits commanded LOW; HB=%s level=%u remaining_ms=%lu rejected_starts=%lu",
+                    "RAW ARM41=%u STOP40=%u HALT39=%u nFAULT12/13/14/42=%u/%u/%u/%u ALERT47=%u; PERMIT0=%u permit_remaining_ms=%lu (1-3 LOW); HB=%s level=%u remaining_ms=%lu rejected_starts=%lu",
                     unsigned(sample.levels & 1), unsigned((sample.levels >> 1) & 1),
                     unsigned((sample.levels >> 2) & 1), unsigned((sample.levels >> 3) & 1),
                     unsigned((sample.levels >> 4) & 1), unsigned((sample.levels >> 5) & 1),
                     unsigned((sample.levels >> 6) & 1), unsigned((sample.levels >> 7) & 1),
+                    unsigned(sample.permit), static_cast<unsigned long>(sample.permit_remaining_ms),
                     reason_name(sample.reason), unsigned(sample.high),
                     static_cast<unsigned long>(sample.remaining_ms),
                     static_cast<unsigned long>(sample.rejected_starts));

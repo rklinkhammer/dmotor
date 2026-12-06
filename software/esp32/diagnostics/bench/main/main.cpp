@@ -29,10 +29,16 @@ extern "C" void app_main() {
     ESP_ERROR_CHECK(uart_param_config(UART_NUM_1, &config));
     ESP_ERROR_CHECK(uart_set_pin(UART_NUM_1, 17, 18, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
     ESP_ERROR_CHECK(uart_driver_install(UART_NUM_1, 512, 512, 0, nullptr, 0));
+#if CONFIG_DMOTOR_AUTOMATIC_BRINGUP
+    ESP_LOGW("bench", "AUTOMATIC BRINGUP: continuous HB, automatic motor0 permit; no console commands; no sensor policy");
+#elif CONFIG_DMOTOR_BENCH_MOTOR0_PERMIT
+    ESP_LOGW("bench", "RESTRICTED MOTOR0 COMMISSIONING: default OFF; explicit permit60 enabled; no sensor protection; HB GPIO%d", static_cast<int>(bench_heartbeat_pin));
+#else
     ESP_LOGW(
         "bench",
         "UART DIAGNOSTIC v1 + U1: permits LOW, HB GPIO%d default LOW, no ARM. UART1 TX17 RX18 115200 8N1",
         static_cast<int>(bench_heartbeat_pin));
+#endif
     Decoder decoder;
     uint64_t run = 0;
     uint32_t expected = 1, received = 0, sent = 0, rejected = 0, mismatch = 0;

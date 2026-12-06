@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
     if ((argc != 4 && !commissioning) ||
         (!powered && std::string(argv[1]) != "--externally-inhibited")) {
         std::cerr
-            << "Usage: dmotord --externally-inhibited /dev/dmotor0 CONFIG [--commissioning | --direct-duty MAX_PERCENT FLOOR_PERCENT]\n       dmotord --powered-commissioning /dev/dmotor0 CONFIG --direct-duty MAX_PERCENT FLOOR_PERCENT\nPowered mode: one-second pulses, explicit rearm required.\n";
+            << "Usage: dmotord --externally-inhibited /dev/dmotor0 CONFIG [--commissioning | --direct-duty MAX_PERCENT FLOOR_PERCENT]\n       dmotord --powered-commissioning /dev/dmotor0 CONFIG --direct-duty MAX_PERCENT FLOOR_PERCENT\nPowered mode: 30-second pulses, explicit rearm required.\n";
         return 2;
     }
     try {

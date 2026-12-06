@@ -181,3 +181,41 @@ HB detection PASS only; loss timing and electrical/operational acceptance remain
 open. Commissioning-first scope, dmotor_client ownership, D10's conditional risk
 acceptance and unavailable live recovery remain unchanged. No gate is closed or
 powered operation approved solely by board availability or this visual result.
+
+## D12 — Driver-first restricted prototype experiment (2026-11-24)
+
+Robert directs prioritizing validation of the fitted motor driver and using the
+currently measured motor parameters until further notice. Use **249/1 decoded
+counts per output revolution** for motor 0, not the historical 1560 assumption.
+The raised vehicle supplies an unloaded-wheel fixture. Other motors are unverified.
+
+Allow a separate, opt-in single-channel commissioning image with synthetic HB and
+bounded explicit permit, without claiming sensor-qualified health or operational
+ARM/session integration. Default and unselected-channel permits remain LOW.
+Retain STOP/HALT/nFAULT0, HB/disconnect/expiry shutdown and deliberate rearm.
+The Zynq powered daemon independently limits each drive pulse to one second.
+
+Full sensor policy, persistent recovery, exhaustive timing/failure campaigns,
+release qualification and multi-motor/vehicle work are deferred for this experiment.
+Use the restricted failure model and checklist in
+[the prototype procedure](prototype_motor_driver.md). Actual current limiting,
+verified ITRIP and active-output shutdown are still entry measurements. No powered
+result or full system gate closure is inferred from this scope decision.
+
+## D13 — Automatic ESP32 bring-up, single Zynq operator terminal (2026-11-25)
+
+Robert rejects manual ESP32 command/window coordination and prioritizes a simple
+functional driver-debug setup. Supersede D12's explicit ESP32 permit commands:
+continuous 50 Hz HB and periodic status start at boot, independent of USB and
+UART diagnostic success; motor 0 permission follows STOP/HALT/nFAULT0 and restores
+automatically when clear. Other channels remain OFF for the one-board population.
+No sensor-health or operational ARM claim is made. Physical gating and the Zynq
+motion/recovery interface remain. Use the existing one-second powered daemon,
+backgrounded with telemetry redirected, and one `dmotor-maint` terminal. No new
+FPGA or daemon binary is required. Current calibration remains 249/1.
+
+Retain reported ITRIP resistance (R13=6.8 kΩ, total≈9 kΩ, RV1≈2 kΩ), selected
+12 V/2.9 A supply, successful status 0x10 recovery and previous bench evidence.
+Active-permit electrical behavior, actual current chopping and powered motion
+remain to be measured. Full-system gates stay open; manual-window commissioning
+is no longer the preferred workflow.

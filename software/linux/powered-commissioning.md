@@ -1,5 +1,13 @@
 # Powered commissioning preparation
 
+> **2026-11-24 scope clarification:** The HB3 adapter and its selected settings below
+> describe an earlier fixture. Current bring-up uses the final monitor/motor PCBs,
+> one motor and a raised vehicle. Use the [restricted final-PCB procedure](../../docs/prototype_motor_driver.md)
+> for current entry requirements and commands. Full operational monitor qualification
+> is deferred under D12; verify final-board ITRIP and the bounded permit/STOP path;
+> this historical adapter setup is not final-PCB qualification. Motor 0 now uses
+> measured **249 decoded counts/output revolution** in the configuration examples.
+
 Software 0.9.0 exposes explicit powered commissioning using the existing DMI2
 hardware/driver. No FPGA or kernel ABI change is required. The current temporary
 adapter is the **Pmod HB3**, as selected by the user; this does not change the
@@ -10,15 +18,16 @@ architecture's longer-term DRV8263H selection or qualify HB3 electrical limits.
 User-specified setup: GB37-520-30F motor on channel 0, temporary Pmod HB3,
 12 V supply with a 2.0 A supply current limit, and a 50% maximum absolute duty.
 Motor and wheels are unloaded/free-turning; no deliberate stall tests are planned.
-The approved pulse limit is one second, with no automatic restart and a zero
+The approved pulse limit is 30 seconds, with no automatic restart and a zero
 minimum duty floor until breakaway duty is measured. These are test settings,
 not a qualification of adapter or motor ratings. The supply current limit is
 set on the bench supply; software does not configure or verify it.
 
 Check the actual HB3 PWM/enable/direction wiring against the adapter documentation;
 do not assume the DRV8263H wiring or fault/current-limit facilities apply to it.
-The encoder assumption remains 13 pulses/channel/motor revolution, x4 decoding,
-30:1 reduction: 1560 counts/output revolution, subject to physical verification.
+The earlier 1560 counts/output revolution assumption is superseded for the current
+motor 0 by the measured 249/1 calibration; see the
+[G2 evidence](../../docs/gates/G2.md#motor-0-encoder-calibration--2026-11-24).
 
 ## Launch and manual commands
 
@@ -36,7 +45,7 @@ sudo dmotor-maint
 
 Enter `m 1`, `r`, `e`, `s` for channel 0; then enter
 `p PERCENT` within the configured ceiling. Direct duty always controls the single
-configured motor. Each pulse is limited to one second. `p 0`, `t` and expiry
+configured motor. Each pulse is limited to 30 seconds. `p 0`, `t` and expiry
 stop/disable drive and require `r`, `e` and a fresh `p` before further output.
 `!` HALTs all motors; `q` HALTs and exits. `s` displays encoder positions. The
 startup banner/log identifies powered mode and its pulse duration. `x` and `w`

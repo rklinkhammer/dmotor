@@ -188,6 +188,8 @@ Rollback uses the same reboot/first-load procedure with the retained prior direc
 
 | Profile below | Application / purpose | Defaults and important differences |
 |---|---|---|
+| `automatic_bringup` | **Current single-motor bring-up** | Continuous HB/status, automatic motor-0 permit from physical inputs; no ESP32 commands; see [procedure](docs/prototype_motor_driver.md) |
+| `motor0_commissioning` | Restricted final-PCB motor-0 permit | Opt-in `permit60`; synthetic HB; first validate unpowered; see [procedure](docs/prototype_motor_driver.md) |
 | `bench` | Current PCB UART/U1 and synthetic HB | GPIO21 HB, GPIO48 LED; USB detector fix; `hb10`, `hb600`, `stop`; CPU permits LOW |
 | `sensor_health` | Physical INA health/freshness | Current default 10,000 cycles; no acquisition UART, HB LOW; verify fitted INA address |
 | `ina_timing` | Bounded INA + battery ADC timing | 1 kHz tick, 100 cycles by default; HB/permits inhibited |
@@ -210,6 +212,8 @@ esp_image() {
   shift
   local project defaults=sdkconfig.defaults out
   case "$profile" in
+    automatic_bringup) project=diagnostics/bench; defaults=sdkconfig.automatic.defaults; out=automatic_bringup/esp32 ;;
+    motor0_commissioning) project=diagnostics/bench; defaults=sdkconfig.commissioning.defaults; out=motor0_commissioning/esp32 ;;
     bench) project=diagnostics/bench; out=usb_connection_fix/bench ;;
     prepcb_hb3) project=diagnostics/bench; defaults=sdkconfig.prepcb.defaults; out=prepcb_hb3/esp32 ;;
     sensor_health) project=diagnostics/sensor_health; out=sensor_health_long/esp32 ;;
@@ -358,9 +362,41 @@ Logs end with `engine_faults,protection_faults`; protection value 4 means physic
 fault. Diagnostic timeout fields are hexadecimal: `cl` cleanup, `st` controller,
 `hb` monitor, `rst` core reset, `req` cleanup request, `ses` session.
 
+## Manual encoder check on the current production image
+
+`dmotor-encoder --externally-inhibited 0` requires the alternate UIO inspection
+binding. The `0` is a UIO index, not a motor number. The current `/dev/dmotor0`
+production image has no `/sys/class/uio/uio0/name`; use the maintenance client
+instead. Do not change overlays or driver bindings for this test.
+
+With motor drive disconnected and encoder supply/buffer levels verified, start
+one inhibited daemon as above (reuse it if already running), then `sudo dmotor-maint`
+in another terminal. Start `hb600` on ESP32, release SW0/STOP and ensure bumper LOW.
+Enter `r` once and confirm acceptance, then `s` to record starting positions.
+Manually turn the shaft a known number of revolutions; enter `s` again and record
+the motor-0 count difference. Repeat in reverse and verify channels 1–3 remain
+unchanged. Keep motors disabled: do not enter `e` or motion commands. Do not enter
+`r` between readings; it resets position epochs. Finish with `q` (HALT and quit).
+
 ## References
 
 - [Current status](docs/system_status.md), [bring-up sequence](docs/system_bringup_plan.md), [G2 evidence](docs/gates/G2.md)
 - [Zybo build/deployment](../edf-dev/docs/zybo.md)
 - [PCB heartbeat](docs/board_heartbeat.md), [UART/U1](docs/u1_gpio_bench.md)
 - [Sensor health](docs/monitor_next_steps.md), [acquisition profiles](docs/prepcb_acquisition.md)
+
+## Powered pulse default — 2026-11-27
+
+The default is now **30 seconds**, requiring updated Zynq `dmotord` and
+`dmotor-maint` (not FPGA/ESP32). Ready ARM binaries and the copy/launch instructions
+are in [the prototype procedure](docs/prototype_motor_driver.md#pulse-duration-update--2026-11-27).
+Expected startup: `pulse_us=30000000`. Duty updates do not extend the pulse.
+
+## Current one-terminal motor test bundle
+
+Use `build/motor-test-30s.tar.gz`, containing matched ARM `dmotord`, `dmotor-maint`,
+249/1 config and `run-motor-test`. Copy/extract instructions are in
+[the prototype procedure](docs/prototype_motor_driver.md#install-the-matched-software-bundle--current-launch-method).
+Run `sudo ~/motor-test-30s/run-motor-test` on the target. It selects ±100% direct
+duty, 30-second pulses, redirects logs and cleans up its daemon when the client
+exits. Stop the old daemon first. Existing FPGA and automatic ESP32 firmware stay.
