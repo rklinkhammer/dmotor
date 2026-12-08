@@ -13,7 +13,7 @@ The immediate bottlenecks are hardware bring-up and operational monitor firmware
 | Current limiting | R13 6.8 kΩ + RV1 about 2 kΩ, roughly 9 kΩ total | Measure actual ITRIP regulation; resistance alone does not verify protection |
 | Zynq control | Default Zybo Z7-20; 1 ms PS executor, 20 MHz PL encoder/PWM/protection, 800 µs frame deadline | Repeat current-fixture stop, inhibit and powered operation checks |
 | ESP32 | Bench diagnostic image plus tested acquisition/policy components exist | Integrate population/calibration, deliberate arm, latched faults and sensor-qualified heartbeat |
-| Power distribution | Schematic and wired prototype design; no routed distribution PCB | Fused wiring, converter capacity and regenerative bus behavior |
+| Power distribution | Owner reports series 2S + 2S LiPo → 30 A fuse → switch → DROK 12 V buck-boost (20 A / 240 W rated); shared 12 V feeds motors, monitor and 5 V / 5 A Zynq buck | Record exact modules, battery-sense wiring, branch protection and returns; check bus/5 V stability and regenerative behavior |
 | Vehicle motion | Offline mecanum simulation; no live navigation executor | Geometry, wheel/channel mapping, then supervised manual motion |
 
 The automatic ESP32 bench image produces synthetic 50 Hz heartbeat and motor-0
@@ -38,3 +38,7 @@ Use the [current next steps](system_bringup_plan.md), [bench notes](../NOTES.md)
 [open technical issues](open_issues.md). Fabrication and assembly details live in
 [the hardware repository](../../motor-interface-integrated/README.md).
 [Checkpoint and historical status](archive/checkpoint-2026-12-07/README.md).
+
+[Current reported power wiring](../../motor-interface-integrated/power-distro/README.md)
+supersedes the older distribution schematic as the descriptive baseline. Converter
+ratings are reported specifications, not measured installation performance.
