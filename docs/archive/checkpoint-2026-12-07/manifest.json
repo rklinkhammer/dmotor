@@ -1,0 +1,50 @@
+[
+  {
+    "repository": "dmotor",
+    "path": "README.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/README.md",
+    "sha256": "8531c657ef9cf143db73d36b1d4b28127a1e584284412157f113b6c486c711fa"
+  },
+  {
+    "repository": "dmotor",
+    "path": "NOTES.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/NOTES.md",
+    "sha256": "6fd276feab7fdb8542a3a3ca9265f604988bcde021e3357b0e66eb767e7a2ea8"
+  },
+  {
+    "repository": "dmotor",
+    "path": "docs/index.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/docs/index.md",
+    "sha256": "b2b587aab532677ea6f05b7f68e4e2b273d824bdd5eff9ece2bec344faa07b6e"
+  },
+  {
+    "repository": "dmotor",
+    "path": "docs/system_status.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/docs/system_status.md",
+    "sha256": "dc1782a0a1b11d86d95c726ebf9b9a5aad645fb08c1496ccbc93a771cff44860"
+  },
+  {
+    "repository": "dmotor",
+    "path": "docs/system_bringup_plan.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/docs/system_bringup_plan.md",
+    "sha256": "fbee94617d3d2d7c76b7f0524beb8a2e1ab98747ed86fc70e9ffcf0a037fa09a"
+  },
+  {
+    "repository": "dmotor",
+    "path": "docs/open_issues.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/docs/open_issues.md",
+    "sha256": "46e5bb074ad319fcab5594d009f8d59fc53d8361f396af9721a9393dd366c074"
+  },
+  {
+    "repository": "dmotor",
+    "path": "docs/monitor_next_steps.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/docs/monitor_next_steps.md",
+    "sha256": "a23d2f92efc13b0ca8ced447e000c37f62a288b8c886e375b997a2f248352ef9"
+  },
+  {
+    "repository": "dmotor",
+    "path": "docs/documentation_consolidation_plan.md",
+    "archive": "docs/archive/checkpoint-2026-12-07/originals/docs/documentation_consolidation_plan.md",
+    "sha256": "afb74738c961f220a462da30b8b979b26d7537c93c5a339985dbc7fbad24de36"
+  }
+]

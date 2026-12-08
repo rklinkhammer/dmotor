@@ -43,3 +43,8 @@ index does not by itself complete their review or transfer their requirements.
 ## 2026-11-12 workspace reconciliation
 
 [Snapshot manifest and disposition](workspace-reconciliation-2026-11-12/README.md): current status, issues, bring-up plan and companion hardware issue register before consolidation.
+
+## 2026-12-07 hobby-vehicle checkpoint
+
+[Revisions, preserved originals and consolidation record](checkpoint-2026-12-07/README.md).
+Current priorities are in the [hobby vehicle plan](../system_bringup_plan.md).

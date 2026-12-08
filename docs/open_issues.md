@@ -1,11 +1,17 @@
-# Current system issues and relevant resolved findings
+# Open technical issues and retained qualification backlog
 
-Updated **2026-11-25** for the default **Zybo + one monitor + one motor board**
+**2026-12-07 priority update:** Use the [hobby vehicle plan](system_bringup_plan.md).
+The rows below retain unresolved technical work and historical gate identifiers;
+they are not all prerequisites for the restricted bench experiment. The latest
+VIN/VM discrepancy remains unresolved; new boards and a damaged carrier hypothesis
+do not close it. No gate is closed by this documentation cleanup.
+
+Baseline register **2026-11-25** for the default **Zybo + one monitor + one motor board**
 fixture. This is the consolidated current register across dmotor, EDF and the
 hardware repository. Robert Klinkhammer is accountable owner/reviewer for all
 rows. Implemented fixes are distinguished from physical qualification.
 
-[Current status](system_status.md) · [Next tests](system_bringup_plan.md#current-one-board-sequence--2026-11-12)
+[Current status](system_status.md) · [Next tests](system_bringup_plan.md)
 · [Verbatim previous registers and archive manifest](archive/workspace-reconciliation-2026-11-12/README.md).
 Historical closed design/fabrication matters and Arty build chronology live in the
 archive. Original issue IDs remain traceable. U08 vehicle work is deferred, not

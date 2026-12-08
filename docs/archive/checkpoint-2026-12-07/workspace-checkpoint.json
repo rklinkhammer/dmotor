@@ -1,0 +1,22 @@
+{
+  "dmotor": {
+    "head": "87f2575ec754540d69422298745382e518e682ca",
+    "status": ""
+  },
+  "motor-interface-integrated": {
+    "head": "5d86a2d9b001ea6c69e5b4a439e7db5a935658f7",
+    "status": ""
+  },
+  "vehicle-motion": {
+    "head": "734d4f667f95845c3479a7f268b11bc6825659cd",
+    "status": "?? NA/\n?? nlviewcommon.logfile\n?? vivado.jou\n?? vivado.log\n"
+  },
+  "edf-dev": {
+    "head": "fadf2e68fbf7ac2314efd16a7f089b88a73e95da",
+    "status": " M config/hardware/zybo-z7-20.json\n"
+  },
+  "esp32-dev": {
+    "head": "6f0bf53943d9999b37d56e5c455746fe0fca1ce6",
+    "status": ""
+  }
+}

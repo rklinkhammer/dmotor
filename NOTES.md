@@ -1,6 +1,10 @@
 # DMOTOR bench command cheat sheet
 
-Updated 2026-11-22. Current fixture: Zybo Z7-20, final monitor PCB, one motor
+Current fixture status and priorities: [status](docs/system_status.md) and
+[next steps](docs/system_bringup_plan.md). Revised boards are awaited; commands
+below do not establish the firmware currently installed on the target.
+
+Command reference retained from 2026-11-22. Historical fixture: Zybo Z7-20, original monitor PCB, one motor
 board on MON0/J3. Keep motor drive disconnected for these diagnostic procedures.
 Commands are Bash unless marked as ESP32/maintenance console commands.
 

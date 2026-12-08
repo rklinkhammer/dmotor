@@ -1,0 +1,27 @@
+diff --git a/config/hardware/zybo-z7-20.json b/config/hardware/zybo-z7-20.json
+index aa1a24f..ddf19cf 100644
+--- a/config/hardware/zybo-z7-20.json
++++ b/config/hardware/zybo-z7-20.json
+@@ -11,9 +11,9 @@
+     "meta-edf-dev/conf/machine/include/zybo-z7-20/zybo-z7-20-cortexa9-fsbl-libxil.conf": "bf1be41909444f4d2cbd3de645f59e272d40ac666195e93f2b8b59a8909f13f8",
+     "meta-edf-dev/conf/machine/zybo-z7-20.conf": "a726b50b128bd7c47766e85d21e70ec5b0de1a6aea6cb099b01dd57cf33eef3f",
+     "meta-edf-dev/conf/multiconfig/zybo-z7-20-cortexa9-fsbl.conf": "e9a2b947336ed61e93fd9cea3419a05bfcc3c4746e835d757690183782d4d8e3",
+-    "hardware/zybo-z7-20/dvrmc.bit": "0ce005f61005aace1cd935536eba7338699d3e61428ca187586cf839f641ee7c",
++    "hardware/zybo-z7-20/dvrmc.bit": "d1b0aecac0e15a0a5bb1418996f37c65d8a2bdfb4cef7085471ed2f0334052a4",
+     "hardware/zybo-z7-20/dvrmc.dtso": "c4b40ddb78b6a4d33bfff84ebc18ea7dea8477175348a1ec5c90a40f766e223d",
+-    "hardware/zybo-z7-20/sdt/dvrmc.bit": "0ce005f61005aace1cd935536eba7338699d3e61428ca187586cf839f641ee7c",
++    "hardware/zybo-z7-20/sdt/dvrmc.bit": "d1b0aecac0e15a0a5bb1418996f37c65d8a2bdfb4cef7085471ed2f0334052a4",
+     "hardware/zybo-z7-20/sdt/include/dt-bindings/clock/xlnx-versal-clk.h": "235ff89509bf2457aa9f95731758baee66481eaeb0d4abc9615646618aa020f2",
+     "hardware/zybo-z7-20/sdt/include/dt-bindings/clock/xlnx-versal-net-clk.h": "433fdb85599605354c44be5557c7abb2f98b7f203a0ad84a99da5202acfd0c53",
+     "hardware/zybo-z7-20/sdt/include/dt-bindings/clock/xlnx-versal2-clk.h": "9fd0bbd5d36bc93f54312fbb4418595196cfe86c914fee574cd9202bd12c4a91",
+@@ -51,8 +51,8 @@
+   },
+   "dmotor": {
+     "machine": "zybo-z7-20",
+-    "dmotor_commit": "a7ead5e941fd3dbcf1480c1c6efcc4065f2cdab0",
+-    "dmotor_hardware_sha256": "582bdcbde715d469c78cd633dae2a89f82752e19f6d78743017102db96e5a2e3",
++    "dmotor_commit": "4e3033eb9d6b8b7e0b09d6309fed915f88469099",
++    "dmotor_hardware_sha256": "8dbade3064d1b0d0bdc25bb33a6b841a18dec16c44ccdd1045ab08071208c4c4",
+     "tools": {
+       "vivado": "/opt/vitis/2026.1/Vivado/bin/vivado",
+       "sdtgen": "/opt/vitis/2026.1/Vitis/bin/sdtgen"
